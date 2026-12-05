@@ -1,6 +1,7 @@
 ﻿using ClinicFlow.Core.Appointments;
 using ClinicFlow.Core.Notifications;
 using ClinicFlow.Core.Persistence;
+using ClinicFlow.Core.Pricing;
 using Microsoft.Extensions.Logging;
 
 namespace ClinicFlow.Core;
@@ -10,15 +11,17 @@ public class AppointmentService
     // ← static List gitti. Yerine dışarıdan verilen depo geldi.
     private readonly IAppointmentStore _store;
     private readonly TimeProvider _timeProvider;
+    private readonly IEnumerable<IPricingStrategy>  _pricingStrategies;
     private readonly INotificationSender _notificationSender;
     private readonly ILogger<AppointmentService> _logger;
 
-    public AppointmentService(IAppointmentStore store, TimeProvider timeProvider, INotificationSender notificationSender, ILogger<AppointmentService> logger)
+    public AppointmentService(IAppointmentStore store, TimeProvider timeProvider, INotificationSender notificationSender, ILogger<AppointmentService> logger,  IEnumerable<IPricingStrategy> pricingStrategies)
     {
         _store = store;
         _timeProvider = timeProvider;
         _notificationSender = notificationSender;
         _logger = logger;
+        _pricingStrategies = pricingStrategies;
     }
 
     public string Book(int doctorId, string patientEmail, DateTime start, string type)
@@ -30,14 +33,9 @@ public class AppointmentService
 
         if (_store.IsSlotTaken(doctorId, start)) return "Doktor bu saatte dolu";
 
-        decimal price;
-        switch (type)
-        {
-            case "First": price = 1500; break;
-            case "Control": price = 750; break;
-            case "Online": price = 1000; break;
-            default: return "Bilinmeyen muayene türü";
-        }
+        IPricingStrategy? pricing = _pricingStrategies.FirstOrDefault(s => s.Type == type);
+        if (pricing == null) return "Bilinmeyen muayene türü";
+        decimal price = pricing.CalculatePrice();
 
         var appointment = new Appointment
         {
@@ -48,7 +46,7 @@ public class AppointmentService
             Price = price,
             Status = AppointmentStatus.Scheduled
         };
-        _store.Add(appointment);   // ← DEĞİŞTİ
+        _store.Add(appointment);
 
         _notificationSender.Send(patientEmail, "Randevunuz alındı", $"{start} - {price} TL");
         _logger.LogInformation("Randevu {AppointmentId} oluşturuldu", appointment.Id);
