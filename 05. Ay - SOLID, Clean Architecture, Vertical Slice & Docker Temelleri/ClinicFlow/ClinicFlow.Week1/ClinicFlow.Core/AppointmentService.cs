@@ -1,21 +1,31 @@
 ﻿using ClinicFlow.Core.Appointments;
+using ClinicFlow.Core.Notifications;
 using ClinicFlow.Core.Persistence;
+using Microsoft.Extensions.Logging;
 
 namespace ClinicFlow.Core;
 
-public class AppointmentManager
+public class AppointmentService
 {
     // ← static List gitti. Yerine dışarıdan verilen depo geldi.
     private readonly IAppointmentStore _store;
+    private readonly TimeProvider _timeProvider;
+    private readonly INotificationSender _notificationSender;
+    private readonly ILogger<AppointmentService> _logger;
 
-    public AppointmentManager(IAppointmentStore store)
+    public AppointmentService(IAppointmentStore store, TimeProvider timeProvider, INotificationSender notificationSender, ILogger<AppointmentService> logger)
     {
         _store = store;
+        _timeProvider = timeProvider;
+        _notificationSender = notificationSender;
+        _logger = logger;
     }
 
     public string Book(int doctorId, string patientEmail, DateTime start, string type)
     {
-        string? error = AppointmentRules.Validate(patientEmail, start, DateTime.Now);
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
+
+        string? error = AppointmentRules.Validate(patientEmail, start, now);
         if (error != null) return error;
 
         if (_store.IsSlotTaken(doctorId, start)) return "Doktor bu saatte dolu";
@@ -40,10 +50,9 @@ public class AppointmentManager
         };
         _store.Add(appointment);   // ← DEĞİŞTİ
 
+        _notificationSender.Send(patientEmail, "Randevunuz alındı", $"{start} - {price} TL");
+        _logger.LogInformation("Randevu {AppointmentId} oluşturuldu", appointment.Id);
 
-        // var smtp = new SmtpClient("smtp.clinic.local");
-        // smtp.Send("noreply@clinic.local", patientEmail, "Randevunuz alındı", $"{start} - {price} TL");
-        File.AppendAllText("log.txt", $"{DateTime.Now}: Randevu {appointment.Id} oluşturuldu\n");
 
         return "OK";
     }

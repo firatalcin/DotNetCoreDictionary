@@ -1,10 +1,20 @@
 ﻿using ClinicFlow.Core;
 using ClinicFlow.Core.Appointments;
+using ClinicFlow.Core.Notifications;
 using ClinicFlow.Core.Persistence;
+using Microsoft.Extensions.Logging;
 
-// Bağımlılıkları burada oluşturup birbirine veriyoruz.
+// --- Bağımlılıkları oluşturup birbirine bağladığımız yer (composition root) ---
+// "using" sayesinde program bitince factory kapanır ve bekleyen log satırları ekrana basılır.
+using ILoggerFactory loggerFactory = LoggerFactory.Create(builder => builder.AddConsole());
+
+
 var store = new InMemoryAppointmentStore();
-var manager = new AppointmentManager(store);
+var manager = new AppointmentService
+    (store,
+    TimeProvider.System,
+    new ConsoleNotificationSender(),
+    loggerFactory.CreateLogger<AppointmentService>());
 
 // 3 gün sonrası saat 10:00 → iptal edilirse randevuya 24 saatten fazla vardır
 DateTime normalSlot = DateTime.Today.AddDays(3).AddHours(10);
