@@ -1,19 +1,24 @@
 ﻿using ClinicFlow.Core.Appointments;
+using ClinicFlow.Core.Persistence;
 
 namespace ClinicFlow.Core;
 
 public class AppointmentManager
 {
-    public static List<Appointment> Appointments = new();
+    // ← static List gitti. Yerine dışarıdan verilen depo geldi.
+    private readonly IAppointmentStore _store;
+
+    public AppointmentManager(IAppointmentStore store)
+    {
+        _store = store;
+    }
 
     public string Book(int doctorId, string patientEmail, DateTime start, string type)
     {
         string? error = AppointmentRules.Validate(patientEmail, start, DateTime.Now);
         if (error != null) return error;
 
-        foreach (var a in Appointments)
-            if (a.DoctorId == doctorId && a.Start == start && a.Status != AppointmentStatus.Cancelled)
-                return "Doktor bu saatte dolu";
+        if (_store.IsSlotTaken(doctorId, start)) return "Doktor bu saatte dolu";
 
         decimal price;
         switch (type)
@@ -26,7 +31,6 @@ public class AppointmentManager
 
         var appointment = new Appointment
         {
-            Id = Appointments.Count + 1,
             DoctorId = doctorId,
             PatientEmail = patientEmail,
             Start = start,
@@ -34,7 +38,8 @@ public class AppointmentManager
             Price = price,
             Status = AppointmentStatus.Scheduled
         };
-        Appointments.Add(appointment);
+        _store.Add(appointment);   // ← DEĞİŞTİ
+
 
         // var smtp = new SmtpClient("smtp.clinic.local");
         // smtp.Send("noreply@clinic.local", patientEmail, "Randevunuz alındı", $"{start} - {price} TL");
@@ -45,7 +50,7 @@ public class AppointmentManager
 
     public string Cancel(int appointmentId)
     {
-        var a = Appointments.FirstOrDefault(x => x.Id == appointmentId);
+        var a = _store.GetById(appointmentId);   // ← DEĞİŞTİ
         if (a == null) return "Bulunamadı";
         if (a.Status == AppointmentStatus.Completed) return "Tamamlanmış randevu iptal edilemez";
 

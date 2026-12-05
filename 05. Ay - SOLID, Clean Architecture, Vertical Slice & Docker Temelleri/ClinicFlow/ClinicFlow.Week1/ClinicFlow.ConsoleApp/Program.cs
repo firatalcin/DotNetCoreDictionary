@@ -1,8 +1,10 @@
 ﻿using ClinicFlow.Core;
 using ClinicFlow.Core.Appointments;
+using ClinicFlow.Core.Persistence;
 
-var manager = new AppointmentManager();
-// ... mevcut kod aynı kalıyor
+// Bağımlılıkları burada oluşturup birbirine veriyoruz.
+var store = new InMemoryAppointmentStore();
+var manager = new AppointmentManager(store);
 
 // 3 gün sonrası saat 10:00 → iptal edilirse randevuya 24 saatten fazla vardır
 DateTime normalSlot = DateTime.Today.AddDays(3).AddHours(10);
@@ -22,10 +24,11 @@ Console.WriteLine($"4) Mesai dışı (18:00)  : {manager.Book(1, "ali@mail.com",
 Console.WriteLine($"5) Cumartesi           : {manager.Book(2, "veli@mail.com", saturdaySlot, "Online")}   <-- HATA: hafta sonu kabul edildi");
 Console.WriteLine($"6) İptal (Id=1)        : {manager.Cancel(1)}");
 Console.WriteLine($"7) Aynı iptal tekrar   : {manager.Cancel(1)}   <-- HATA: iptal edilmiş randevu tekrar iptal edildi");
+Console.WriteLine($"8) İptal sonrası slot  : {manager.Book(1, "ayse@mail.com", normalSlot, "Control")}");
 
 Console.WriteLine();
 Console.WriteLine("Kayıtlı randevular:");
-foreach (Appointment a in AppointmentManager.Appointments)
+foreach (Appointment a in store.GetAll())
 {
     Console.WriteLine($"  #{a.Id} Doktor:{a.DoctorId} {a.Start:dd.MM.yyyy ddd HH:mm} {a.Type} {a.Price} TL Durum:{a.Status} İptal ücreti:{a.CancellationFee} TL");
 }
