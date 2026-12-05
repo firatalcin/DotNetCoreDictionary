@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ClinicFlow.ConsoleApp/ClinicFlow.ConsoleApp.csproj" />
+  <Project Path="ClinicFlow.Core.Tests/ClinicFlow.Core.Tests.csproj" />
+  <Project Path="ClinicFlow.Core/ClinicFlow.Core.csproj" />
+</Solution>
