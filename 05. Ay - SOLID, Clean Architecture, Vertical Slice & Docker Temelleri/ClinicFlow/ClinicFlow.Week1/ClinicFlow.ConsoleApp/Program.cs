@@ -1,6 +1,8 @@
 ﻿using ClinicFlow.Core;
+using ClinicFlow.Core.Appointments;
 
 var manager = new AppointmentManager();
+// ... mevcut kod aynı kalıyor
 
 // 3 gün sonrası saat 10:00 → iptal edilirse randevuya 24 saatten fazla vardır
 DateTime normalSlot = DateTime.Today.AddDays(3).AddHours(10);
