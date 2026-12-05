@@ -8,10 +8,8 @@ public class AppointmentManager
 
     public string Book(int doctorId, string patientEmail, DateTime start, string type)
     {
-        if (!patientEmail.Contains("@")) return "Geçersiz e-posta";
-        if (start < DateTime.Now) return "Geçmişe randevu alınamaz";
-        if (start.Hour < 9 || start.Hour >= 17) return "Mesai dışı";
-        if (start.Minute % 30 != 0) return "Randevular 30 dakikalık slotlara alınır";
+        string? error = AppointmentRules.Validate(patientEmail, start, DateTime.Now);
+        if (error != null) return error;
 
         foreach (var a in Appointments)
             if (a.DoctorId == doctorId && a.Start == start && a.Status != AppointmentStatus.Cancelled)
