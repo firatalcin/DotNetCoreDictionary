@@ -1,5 +1,6 @@
 ﻿using ClinicFlow.Core;
 using ClinicFlow.Core.Appointments;
+using ClinicFlow.Core.Cancellation;
 using ClinicFlow.Core.Notifications;
 using ClinicFlow.Core.Persistence;
 using ClinicFlow.Core.Pricing;
@@ -25,7 +26,8 @@ var service = new AppointmentService
     TimeProvider.System,
     new ConsoleNotificationSender(),
     loggerFactory.CreateLogger<AppointmentService>(),
-    pricingStrategies);
+    pricingStrategies,
+    new StandardCancellationPolicy());
 
 // 3 gün sonrası saat 10:00 → iptal edilirse randevuya 24 saatten fazla vardır
 DateTime normalSlot = DateTime.Today.AddDays(3).AddHours(10);
@@ -44,7 +46,7 @@ Console.WriteLine($"3) Geçmiş tarih        : {service.Book(1, "ali@mail.com", 
 Console.WriteLine($"4) Mesai dışı (18:00)  : {service.Book(1, "ali@mail.com", DateTime.Today.AddDays(3).AddHours(18), "First")}");
 Console.WriteLine($"5) Cumartesi           : {service.Book(2, "veli@mail.com", saturdaySlot, "Online")}   <-- HATA: hafta sonu kabul edildi");
 Console.WriteLine($"6) İptal (Id=1)        : {service.Cancel(1)}");
-Console.WriteLine($"7) Aynı iptal tekrar   : {service.Cancel(1)}   <-- HATA: iptal edilmiş randevu tekrar iptal edildi");
+Console.WriteLine($"7) Aynı iptal tekrar   : {service.Cancel(1)}");
 Console.WriteLine($"8) İptal sonrası slot  : {service.Book(1, "ayse@mail.com", normalSlot, "Control")}");
 Console.WriteLine($"9) Bilinmeyen tür      : {service.Book(3, "can@mail.com", normalSlot, "Surgery")}");
 

@@ -1,4 +1,5 @@
 ﻿using ClinicFlow.Core.Appointments;
+using ClinicFlow.Core.Cancellation;
 using ClinicFlow.Core.Notifications;
 using ClinicFlow.Core.Persistence;
 using ClinicFlow.Core.Pricing;
@@ -12,16 +13,24 @@ public class AppointmentService
     private readonly IAppointmentStore _store;
     private readonly TimeProvider _timeProvider;
     private readonly IEnumerable<IPricingStrategy>  _pricingStrategies;
+    private readonly ICancellationPolicy _cancellationPolicy;
     private readonly INotificationSender _notificationSender;
     private readonly ILogger<AppointmentService> _logger;
 
-    public AppointmentService(IAppointmentStore store, TimeProvider timeProvider, INotificationSender notificationSender, ILogger<AppointmentService> logger,  IEnumerable<IPricingStrategy> pricingStrategies)
+    public AppointmentService(
+        IAppointmentStore store, 
+        TimeProvider timeProvider, 
+        INotificationSender notificationSender, 
+        ILogger<AppointmentService> logger,  
+        IEnumerable<IPricingStrategy> pricingStrategies, 
+        ICancellationPolicy cancellationPolicy)
     {
         _store = store;
         _timeProvider = timeProvider;
         _notificationSender = notificationSender;
         _logger = logger;
         _pricingStrategies = pricingStrategies;
+        _cancellationPolicy = cancellationPolicy;
     }
 
     public string Book(int doctorId, string patientEmail, DateTime start, string type)
@@ -57,14 +66,14 @@ public class AppointmentService
 
     public string Cancel(int appointmentId)
     {
-        var a = _store.GetById(appointmentId);   // ← DEĞİŞTİ
-        if (a == null) return "Bulunamadı";
-        if (a.Status == AppointmentStatus.Completed) return "Tamamlanmış randevu iptal edilemez";
+        var appointment = _store.GetById(appointmentId);   // ← DEĞİŞTİ
+        if (appointment == null) return "Bulunamadı";
+        if (appointment.Status != AppointmentStatus.Scheduled) return "Yalnızca planlanmış randevu iptal edilebilir";
 
-        if ((a.Start - DateTime.Now).TotalHours < 24)
-            a.CancellationFee = a.Price * 0.5m;
+        DateTime now = _timeProvider.GetLocalNow().DateTime;
+        appointment.CancellationFee = _cancellationPolicy.CalculateFee(appointment, now);
 
-        a.Status = AppointmentStatus.Cancelled;
+        appointment.Status = AppointmentStatus.Cancelled;
         // new SmtpClient("smtp.clinic.local").Send("noreply@clinic.local", a.PatientEmail,
         //     "Randevunuz iptal edildi", $"İptal ücreti: {a.CancellationFee} TL");
         return "OK";
