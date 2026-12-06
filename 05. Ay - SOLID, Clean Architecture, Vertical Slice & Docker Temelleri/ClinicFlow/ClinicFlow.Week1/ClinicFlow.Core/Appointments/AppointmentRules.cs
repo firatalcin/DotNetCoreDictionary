@@ -13,9 +13,23 @@ public static class AppointmentRules
     {
         if (!patientEmail.Contains("@")) return "Geçersiz e-posta";
         if (start < now) return "Geçmişe randevu alınamaz";
+        if (IsWeekend(start)) return "Hafta sonu randevu alınamaz";
         if (start.Hour < OpeningHour || start.Hour >= ClosingHour) return "Mesai dışı";
-        if (start.Minute % SlotMinutes != 0) return "Randevular 30 dakikalık slotlara alınır";
+        if (!IsOnSlotBoundary(start)) return "Randevular 30 dakikalık slotlara alınır";
 
         return null;
+    }
+
+    private static bool IsWeekend(DateTime date)
+    {
+        return date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday;
+    }
+
+    // Gece yarısından bu yana geçen süre, 30 dakikanın tam katı mı?
+    // Yalnızca dakikaya değil, saniye ve milisaniyeye de bakar: 10:00:15 geçersizdir.
+    private static bool IsOnSlotBoundary(DateTime start)
+    {
+        TimeSpan slotLength = TimeSpan.FromMinutes(SlotMinutes);
+        return start.TimeOfDay.Ticks % slotLength.Ticks == 0;
     }
 }

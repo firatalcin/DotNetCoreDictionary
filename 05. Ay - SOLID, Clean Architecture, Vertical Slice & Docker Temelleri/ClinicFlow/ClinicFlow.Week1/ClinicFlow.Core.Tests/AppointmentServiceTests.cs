@@ -95,6 +95,30 @@ public class AppointmentServiceTests
         Assert.Empty(_store.GetAll());
     }
 
+    [Theory]
+    [InlineData(12)]   // 12 Aralık 2026 Cumartesi
+    [InlineData(13)]   // 13 Aralık 2026 Pazar
+    public void Book_OnWeekend_ReturnsWeekendError(int day)
+    {
+        DateTime weekendSlot = new DateTime(2026, 12, day, 10, 0, 0);
+
+        string result = _service.Book(1, "ali@mail.com", weekendSlot, "First");
+
+        Assert.Equal("Hafta sonu randevu alınamaz", result);
+        Assert.Empty(_store.GetAll());
+    }
+
+    [Fact]
+    public void Book_StartWithSeconds_ReturnsSlotError()
+    {
+        DateTime tuesdayTenAndFifteenSeconds = new DateTime(2026, 12, 8, 10, 0, 15);
+
+        string result = _service.Book(1, "ali@mail.com", tuesdayTenAndFifteenSeconds, "First");
+
+        Assert.Equal("Randevular 30 dakikalık slotlara alınır", result);
+        Assert.Empty(_store.GetAll());
+    }
+    
     [Fact]
     public void Cancel_LessThan24HoursBefore_ChargesHalfPrice()
     {
