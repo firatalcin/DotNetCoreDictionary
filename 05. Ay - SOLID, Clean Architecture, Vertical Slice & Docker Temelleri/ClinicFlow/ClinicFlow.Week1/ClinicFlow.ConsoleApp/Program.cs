@@ -19,8 +19,8 @@ var pricingStrategies = new List<IPricingStrategy>
     new FirstVisitPricing(),
     new ControlPricing(),
     new OnlinePricing(),
+    new HomeVisitPricing(),
 };
-
 var service = new AppointmentService
     (store,
     TimeProvider.System,
@@ -54,6 +54,7 @@ Console.WriteLine($"6) İptal (Id=1)        : {service.Cancel(1)}");
 Console.WriteLine($"7) Aynı iptal tekrar   : {service.Cancel(1)}");
 Console.WriteLine($"8) İptal sonrası slot  : {service.Book(1, "ayse@mail.com", normalSlot, "Control")}");
 Console.WriteLine($"9) Bilinmeyen tür      : {service.Book(3, "can@mail.com", normalSlot, "Surgery")}");
+Console.WriteLine($"10) Ev ziyareti        : {service.Book(3, "can@mail.com", normalDay.AddHours(11), "HomeVisit")}");
 
 Console.WriteLine();
 Console.WriteLine("Kayıtlı randevular:");

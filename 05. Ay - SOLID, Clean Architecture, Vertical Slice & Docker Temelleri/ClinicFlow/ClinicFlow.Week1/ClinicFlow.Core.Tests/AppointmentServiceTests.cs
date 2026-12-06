@@ -33,6 +33,7 @@ public class AppointmentServiceTests
             new FirstVisitPricing(),
             new ControlPricing(),
             new OnlinePricing(),
+            new HomeVisitPricing()
         };
 
         _service = new AppointmentService(
@@ -61,6 +62,16 @@ public class AppointmentServiceTests
         Assert.Equal("Randevunuz alındı", notification.Subject);
     }
 
+    [Fact]
+    public void Book_HomeVisit_Costs2000()
+    {
+        string result = _service.Book(1, "ali@mail.com", TuesdayTen, "HomeVisit");
+
+        Assert.Equal("OK", result);
+        Appointment saved = Assert.Single(_store.GetAll());
+        Assert.Equal(2000m, saved.Price);
+    }
+    
     [Fact]
     public void Book_SlotAlreadyTaken_ReturnsDoctorBusy()
     {
