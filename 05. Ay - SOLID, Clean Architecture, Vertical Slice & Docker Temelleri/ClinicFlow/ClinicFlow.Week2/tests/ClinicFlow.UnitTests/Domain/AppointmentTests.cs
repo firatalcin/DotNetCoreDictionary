@@ -83,6 +83,60 @@ public class AppointmentTests
         AssertCannotBeChanged(appointment);
     }
 
+    // ---------- 1. haftadan dönüştürülen kurallar ----------
+
+    [Fact]
+    public void Schedule_InThePast_Throws()
+    {
+        DateTime lastFriday = new DateTime(2026, 12, 4, 10, 0, 0);
+
+        DomainException exception = Assert.Throws<DomainException>(() => ScheduleAt(lastFriday));
+
+        Assert.Equal("Geçmişe randevu alınamaz", exception.Message);
+    }
+
+    [Fact]
+    public void Cancel_LessThan24HoursBefore_ChargesHalfPrice()
+    {
+        Appointment appointment = ScheduleAt(TuesdayTen);   // 1.500 TL
+
+        appointment.Cancel(_policy, TuesdayTen.AddHours(-22));
+
+        Assert.Equal(new Money(750m), appointment.CancellationFee);
+    }
+
+    [Fact]
+    public void Cancel_MoreThan24HoursBefore_ChargesNothing()
+    {
+        Appointment appointment = ScheduleAt(TuesdayTen);
+
+        appointment.Cancel(_policy, TuesdayTen.AddHours(-26));
+
+        Assert.Equal(new Money(0m), appointment.CancellationFee);
+    }
+
+    [Fact]
+    public void Cancel_Exactly24HoursBefore_ChargesNothing()
+    {
+        Appointment appointment = ScheduleAt(TuesdayTen);
+
+        appointment.Cancel(_policy, TuesdayTen.AddHours(-24));
+
+        Assert.Equal(new Money(0m), appointment.CancellationFee);
+    }
+
+    [Fact]
+    public void Cancel_CompletedAppointment_DoesNotChargeFee()
+    {
+        Appointment appointment = ScheduleAt(TuesdayTen);
+        appointment.Complete();
+
+        // 22 saat kala: iptal kabul edilseydi 750 TL ücret yazılırdı.
+        Assert.Throws<DomainException>(() => appointment.Cancel(_policy, TuesdayTen.AddHours(-22)));
+
+        Assert.Equal(new Money(0m), appointment.CancellationFee);
+    }
+    
     // ---------- Yardımcı metotlar ----------
 
     private static Appointment ScheduleAt(DateTime start)
