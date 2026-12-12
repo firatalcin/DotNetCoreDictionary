@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClinicFlow.Api/ClinicFlow.Api.csproj" />
+    <Project Path="src/ClinicFlow.Application/ClinicFlow.Application.csproj" />
+    <Project Path="src/ClinicFlow.Domain/ClinicFlow.Domain.csproj" />
+    <Project Path="src/ClinicFlow.Infrastructure/ClinicFlow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClinicFlow.UnitTests/ClinicFlow.UnitTests.csproj" />
+  </Folder>
+</Solution>
